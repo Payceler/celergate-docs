@@ -11,14 +11,6 @@ paths:
     post:
       tags:
         - Authentication
-      parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
       requestBody:
         required: true
         content:
@@ -26,11 +18,6 @@ paths:
             schema:
               type: object
               properties:
-                email:
-                  type: string
-                  format: email
-                  description: The email address of the user.
-                  example: test@example.com
                 public_key:
                   type: string
                   description: The client public key.
@@ -67,9 +54,9 @@ paths:
                     type: string
                     description: Error message describing why the request failed.
                 example:
-                  detail: Invalid email or public key.
-        '401':
-          description: Unauthorized
+                  detail: public_key and secret_key are required.
+        '403':
+          description: Invalid public key or secret key
           content:
             application/json:
               schema:
@@ -77,22 +64,14 @@ paths:
                 properties:
                   detail:
                     type: string
-                    description: Error message for unauthorized access.
+                    description: Error message for a failed login.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Invalid credentials
   /initiate-payment/:
     post:
       summary: Initiate a payment
       tags:
         - Payments
-      parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
       security:
         - bearerAuth: []
       requestBody:
@@ -180,7 +159,7 @@ paths:
                 example:
                   detail: "Invalid payment details."
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -190,7 +169,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
         '500':
           description: Server error
           content:
@@ -357,13 +336,6 @@ paths:
       tags:
         - Refunds
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: transaction_ref
           in: path
           required: true
@@ -395,7 +367,7 @@ paths:
                 example:
                   detail: "Payment with ID not found."
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -405,20 +377,13 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
     post:
       summary: Refund a payment
       description: Processes a refund for a previously settled payment. Only allowed while there is sufficient refundable amount left on the payment (amount minus previous completed/processing refunds and withdrawal charges) and sufficient balance in the settlement account.
       tags:
         - Refunds
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: transaction_ref
           in: path
           required: true
@@ -478,7 +443,7 @@ paths:
                 example:
                   detail: "Insufficient refundable amount. Only 3.50 is available for refund."
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -488,7 +453,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
 
   '/payments/{transaction_ref}/refundable-amount/':
     get:
@@ -497,13 +462,6 @@ paths:
       tags:
         - Refunds
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: transaction_ref
           in: path
           required: true
@@ -550,7 +508,7 @@ paths:
                 example:
                   detail: "Payment with ID not found or is not refundable."
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -560,7 +518,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
 
   '/withdrawals/{settlement_account_identifier}/':
     get:
@@ -568,13 +526,6 @@ paths:
       tags:
         - Withdrawals
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: settlement_account_identifier
           in: path
           required: true
@@ -608,7 +559,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/WithdrawalRecord'
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -618,19 +569,12 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
     post:
       summary: Create a withdrawal
       tags:
         - Withdrawals
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: settlement_account_identifier
           in: path
           required: true
@@ -695,7 +639,7 @@ paths:
                 example:
                   detail: "Insufficient balance in settlement account"
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -705,7 +649,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
 
   '/recipients/':
     get:
@@ -714,13 +658,6 @@ paths:
       tags:
         - Recipients
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: account_number
           in: query
           required: false
@@ -759,7 +696,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Recipient'
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -769,20 +706,12 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
     post:
       summary: Create a recipient
       description: Creates a bank account recipient for the authenticated company. The returned `id` is used as `transfer_to` when creating a withdrawal. `currency` and `company` are inferred server-side and must not be supplied - currency is fixed to GBP.
       tags:
         - Recipients
-      parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
       security:
         - bearerAuth: []
       requestBody:
@@ -860,7 +789,7 @@ paths:
                 example:
                   detail: "A bank account with this account number already exists for your company."
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -870,7 +799,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
 
   '/settlement-accounts/{identifier}/balance/':
     get:
@@ -878,13 +807,6 @@ paths:
       tags:
         - Settlement Accounts
       parameters:
-        - name: X-CLIENTID
-          in: header
-          required: true
-          description: Client identifier for the API.
-          schema:
-            type: string
-          example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
         - name: identifier
           in: path
           required: true
@@ -907,7 +829,7 @@ paths:
                     description: Current balance of the settlement account.
                     example: "4500.00"
         '401':
-          description: Unauthorized - Missing or invalid `X-CLIENTID` header.
+          description: Unauthorized - Missing or invalid access token.
           content:
             application/json:
               schema:
@@ -917,7 +839,7 @@ paths:
                     type: string
                     description: Error message for unauthorized access.
                 example:
-                  detail: Missing or invalid X-CLIENTID header.
+                  detail: Authentication credentials were not provided.
         '404':
           description: Settlement account not found
           content:

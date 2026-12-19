@@ -258,6 +258,22 @@ paths:
                       type: string
                       description: The beneficiary's account name.
                       example: "ADIGUN SHERIF AKANNI"
+                    street:
+                      type: string
+                      description: The beneficiary's street address. Required for non-NGN payouts.
+                      example: "10 Downing Street"
+                    city:
+                      type: string
+                      description: The beneficiary's town or city. Required for non-NGN payouts.
+                      example: "London"
+                    postcode:
+                      type: string
+                      description: The beneficiary's postcode, where the country has one.
+                      example: "SW1A 2AA"
+                    country_code:
+                      type: string
+                      description: The beneficiary's country, as a 2-letter ISO code. Required for non-NGN payouts.
+                      example: "GB"
                 webhook_url:
                   type: string
                   description: URL for webhook notifications related to this payout.
@@ -310,7 +326,7 @@ paths:
                     type: string
                     description: Error message for the bad request.
                 example:
-                  detail: "Invalid beneficiary details."
+                  beneficiary: "street, country_code required for GBP payouts."
         '401':
           description: Unauthorized - Missing or invalid credentials.
           content:
@@ -470,6 +486,22 @@ paths:
                         type: string
                         description: The beneficiary's account name
                         example: Oladayo Azeez
+                      street:
+                        type: string
+                        description: The beneficiary's street address
+                        example: ""
+                      city:
+                        type: string
+                        description: The beneficiary's town or city
+                        example: ""
+                      postcode:
+                        type: string
+                        description: The beneficiary's postcode
+                        example: ""
+                      country_code:
+                        type: string
+                        description: The beneficiary's 2-letter ISO country code
+                        example: ""
                   narration:
                     type: string
                     description: A description or reason for the transaction

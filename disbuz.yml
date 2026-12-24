@@ -7,7 +7,8 @@ info:
     ## Webhooks
 
     When you pass a `webhook_url` with a payout, we `POST` the transaction to
-    it each time its status changes.
+    it once the payout reaches a final status, `COMPLETED` or `FAILED`. A
+    payout still being processed or retried does not trigger a webhook.
 
     ### Webhook secret
 

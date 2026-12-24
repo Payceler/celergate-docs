@@ -1,7 +1,29 @@
 openapi: 3.0.3
 info:
   title: Endoz API
-  description: API for endoz openbanking platform.
+  description: |
+    API for endoz openbanking platform.
+
+    ## Webhooks
+
+    Every webhook we send to a `webhook_url` (payments, refunds and
+    withdrawals) is signed with your **webhook signing secret**. It is separate
+    from the API secret key you log in with:
+
+    - Find it in the dashboard under **Configuration** → **Webhook Signing Secret**.
+    - Resetting your API secret key does **not** change it.
+    - If you integrated before the two were split, it is your old API secret
+      key, so your existing verification keeps working unchanged.
+    - **Generate new webhook signing secret** rotates it. Every webhook sent
+      after that, including retries, is signed with the new secret.
+
+    Each request carries `X-Timestamp` (Unix seconds) and `X-Signature`: the hex
+    HMAC-SHA512 of `"<X-Timestamp>|"` followed by the raw request body, keyed
+    with your webhook signing secret. Sign the raw bytes you received, compare
+    in constant time, and reject timestamps more than 5 minutes old.
+
+    Reply `2xx` within 15 seconds. Any other status is retried up to 6 times,
+    about 5 minutes apart, so make your handler safe to run twice.
   version: 1.0.0
 servers:
   - url: https://endozapi.celergate.net
@@ -24,7 +46,7 @@ paths:
                   example: 1e89ffb6-5a40-4df1-b1b9-ff1c832214f0
                 secret_key:
                   type: string
-                  description: The client secret key.
+                  description: The client secret key. It is not used to sign webhooks; that is your separate webhook signing secret.
                   example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
       responses:
         '200':

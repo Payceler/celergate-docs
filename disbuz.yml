@@ -1,7 +1,64 @@
 openapi: 3.0.3
 info:
   title: Disbuz API
-  description: API for disbuz payout system.
+  description: |
+    API for disbuz payout system.
+
+    ## Webhooks
+
+    When you pass a `webhook_url` with a payout, we `POST` the transaction to
+    it each time its status changes.
+
+    ### Webhook secret
+
+    Every webhook is signed with your **webhook secret**. It is separate from
+    the API secret key you log in with:
+
+    - Find it in the Disbuz dashboard under **Configuration** → **Webhook Secret**.
+    - Resetting your API secret key does **not** change it. Webhooks keep being
+      signed with the webhook secret.
+    - If you integrated before the two were split, your webhook secret is your
+      old API secret key, so your existing verification keeps working unchanged.
+    - To rotate it, use **Generate new webhook secret** on the same page. Every
+      webhook sent after that, including retries of earlier ones, is signed
+      with the new secret, so update your server straight away.
+
+    Keep it on your server only, never in browser code or your repository.
+
+    ### Verifying a webhook
+
+    Each request carries these headers:
+
+    | Header | Value |
+    | --- | --- |
+    | `Content-Type` | `application/json` |
+    | `X-Timestamp` | Unix time, in seconds, when the request was signed |
+    | `X-Signature` | Hex HMAC-SHA512 of `"<X-Timestamp>|"` followed by the raw request body, keyed with your webhook secret |
+
+    The body is compact JSON with its keys sorted, so sign the raw bytes you
+    received rather than re-serialising the parsed JSON. Compare signatures in
+    constant time, and reject requests whose timestamp is more than 5 minutes
+    old.
+
+    ```python
+    import hashlib, hmac, time
+
+    def is_valid(headers, body: bytes, webhook_secret: str) -> bool:
+        timestamp = headers.get("X-Timestamp", "")
+        expected = hmac.new(
+            webhook_secret.encode(), timestamp.encode() + b"|" + body, hashlib.sha512
+        ).hexdigest()
+        fresh = timestamp.isdigit() and abs(time.time() - int(timestamp)) <= 300
+        return fresh and hmac.compare_digest(expected, headers.get("X-Signature", ""))
+    ```
+
+    ### Delivery
+
+    Reply with any `2xx` status to acknowledge a webhook. Any other reply, a
+    redirect or a timeout (15 seconds) is retried up to 3 times, starting 5
+    minutes later and backing off to at most an hour. `webhook_url` must be a
+    public address; redirects are not followed. The same event can arrive more
+    than once, so make your handler safe to run twice.
   version: 1.0.0
 servers:
   - url: https://disbuzapi.celergate.net
@@ -24,7 +81,7 @@ paths:
                   example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
                 secret_key:
                   type: string
-                  description: The client secret key.
+                  description: The client secret key. It is not used to sign webhooks; that is your separate webhook secret.
                   example: sdfgfd-sdfgf4d-sdfgfdsd-sdfgfds
       responses:
         '200':
@@ -276,7 +333,7 @@ paths:
                       example: "GB"
                 webhook_url:
                   type: string
-                  description: URL for webhook notifications related to this payout.
+                  description: Public URL for webhook notifications related to this payout. Requests are signed with your webhook secret; see Webhooks above.
                   example: "https://webhook.site/3419fdea-d111-4045-a8c1-17df102cb3c4"
             example:
               currency: "NGN"
